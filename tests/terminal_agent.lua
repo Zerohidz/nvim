@@ -70,13 +70,13 @@ local queries = {}
 check(agent.detect(20, tmux_snapshot, function(command)
   queries[#queries + 1] = command
   if command[4] == "list-clients" then
-    return "99\t/dev/pts/other\n21\t/dev/pts/3\n"
+    return "99 /dev/pts/other\n21 /dev/pts/3\n"
   end
   check(command[6] == "/dev/pts/3", "query exact matching client")
   return "30\n"
 end), "tmux active pane")
 check(queries[1][2] == "-L" and queries[1][3] == "private", "tmux custom socket")
-check(not agent.detect(20, tmux_snapshot, function() return "99\t/dev/pts/other\n" end), "never borrow another client")
+check(not agent.detect(20, tmux_snapshot, function() return "99 /dev/pts/other\n" end), "never borrow another client")
 
 -- Load the actual config with plugins disabled; the real TermOpen callback
 -- installs buffer mappings, and the byte sink observes actual job input.
@@ -109,10 +109,7 @@ end
 local job, log = open_sink("codex")
 check(agent.is_codex_running(), "actual foreground Codex PTY detection")
 local bytes = ""
-local function halfwheel(direction)
-  return ("\x1b[<" .. direction .. ";1;1M"):rep(math.max(1, math.floor((vim.api.nvim_win_get_height(0) + 3) / 6)))
-end
-for _, pair in ipairs({ { "<C-u>", halfwheel(64) }, { "<C-d>", halfwheel(65) }, { "gg", "\x1b[1;5H" }, { "G", "\x1b[1;5F" } }) do
+for _, pair in ipairs({ { "<C-u>", "\x1b[5~" }, { "<C-d>", "\x1b[6~" }, { "gg", "\x1b[1;5H" }, { "G", "\x1b[1;5F" } }) do
   local old_cursor = vim.api.nvim_win_get_cursor(0)
   mapping(pair[1])()
   bytes = bytes .. pair[2]
@@ -122,10 +119,10 @@ end
 local old_lines = vim.o.lines
 for _, height in ipairs({ 18, 42 }) do
   vim.o.lines = height
-  for _, pair in ipairs({ { "<C-u>", 64 }, { "<C-d>", 65 } }) do
+  for _, pair in ipairs({ { "<C-u>", "\x1b[5~" }, { "<C-d>", "\x1b[6~" } }) do
     mapping(pair[1])()
-    bytes = bytes .. halfwheel(pair[2])
-    check(vim.wait(1000, function() return read(log) == hex(bytes) end), "resized halfpage " .. height .. pair[1])
+    bytes = bytes .. pair[2]
+    check(vim.wait(1000, function() return read(log) == hex(bytes) end), "resized native page " .. height .. pair[1])
   end
 end
 vim.o.lines = old_lines
@@ -206,7 +203,9 @@ if vim.fn.executable("tmux") == 1 then
     local tmux_job = open_sink("shell", vim.list_extend(vim.deepcopy(tmux), { "attach-session", "-t", "nav-test" }))
     check(agent.is_codex_running(), "actual nested tmux Codex detection")
     mapping("<C-u>")()
-    check(vim.wait(1000, function() return read(pane_log) == hex(halfwheel(64)) end), "native bytes through tmux")
+    check(vim.wait(1000, function() return read(pane_log) == hex("\x1b[5~") end), "PageUp through tmux")
+    mapping("<C-d>")()
+    check(vim.wait(1000, function() return read(pane_log) == hex("\x1b[5~\x1b[6~") end), "PageDown through tmux")
     -- Switch the attached client's active window to a plain sink while Codex
     -- stays alive in its other window; detection must follow the active pane.
     local shell_log = vim.fn.tempname()

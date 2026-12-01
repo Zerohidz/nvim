@@ -2,16 +2,23 @@ return {
   {
     "mfussenegger/nvim-jdtls",
     opts = function(_, opts)
-      -- Run JDTLS on Java 21 without changing the project's JAVA_HOME.
-      vim.list_extend(opts.cmd, {
-        "--java-executable",
-        "/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home/bin/java",
-      })
-      if vim.fn.getcwd() == vim.fn.expand("~/dev/JavaPlayground") then
-        opts.settings.java.configuration = {
-          runtimes = {
-            { name = "JavaSE-26", path = vim.fn.expand("~/.jenv/versions/26"), default = true },
-          },
+      -- A dedicated JDTLS runtime leaves the project's JAVA_HOME alone.
+      local java_home = vim.env.JDTLS_JAVA_HOME
+      if not java_home and vim.fn.has("mac") == 1 then
+        local prefix = vim.env.HOMEBREW_PREFIX or (vim.uv.os_uname().machine == "arm64" and "/opt/homebrew" or "/usr/local")
+        java_home = prefix .. "/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"
+      end
+      local java = java_home and (java_home .. "/bin/java")
+      if java and vim.fn.executable(java) == 1 then
+        vim.list_extend(opts.cmd, { "--java-executable", java })
+      end
+      local configuration = opts.settings.java.configuration or {}
+      opts.settings.java.configuration = configuration
+      configuration.updateBuildConfiguration = "automatic"
+      local java26 = vim.fn.expand("~/.jenv/versions/26")
+      if vim.fn.getcwd() == vim.fn.expand("~/dev/JavaPlayground") and vim.fn.executable(java26 .. "/bin/java") == 1 then
+        configuration.runtimes = {
+          { name = "JavaSE-26", path = java26, default = true },
         }
       end
     end,

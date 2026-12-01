@@ -7,6 +7,36 @@ end
 return {
   { "tpope/vim-dadbod", cmd = "DB" },
   {
+    "joryeugene/dadbod-grip.nvim",
+    opts = {},
+    config = function(_, opts)
+      require("dadbod-grip").setup(opts)
+      require("config.database_grip").setup()
+      local connections = require("dadbod-grip.connections")
+      local list = connections.list
+      connections.list = function()
+        local result = list()
+        local seen = {}
+        for _, connection in ipairs(result) do seen[connection.url] = true end
+        local path = vim.g.db_ui_save_location .. "/connections.json"
+        if vim.fn.filereadable(path) == 0 then return result end
+        local ok, saved = pcall(vim.fn.json_decode, table.concat(vim.fn.readfile(path), "\n"))
+        if not ok or type(saved) ~= "table" then return result end
+        for _, connection in ipairs(saved) do
+          if type(connection) == "table" and type(connection.name) == "string"
+            and type(connection.url) == "string" and not seen[connection.url] then
+            result[#result + 1] = { name = connection.name, url = connection.url, source = "dbui" }
+            seen[connection.url] = true
+          end
+        end
+        return result
+      end
+    end,
+    keys = {
+      { "<leader>vg", "<cmd>GripConnect<cr>", desc = "Veritabanı hücrelerini düzenle" },
+    },
+  },
+  {
     "kristijanhusak/vim-dadbod-ui",
     dependencies = { "tpope/vim-dadbod" },
     cmd = { "DBUI", "DBUIToggle", "DBUIAddConnection", "DBUIFindBuffer" },

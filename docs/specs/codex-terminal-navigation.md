@@ -2,6 +2,10 @@
 
 > Durum: DOĞRULANDI (GUI görsel kontrolü hariç) · Tarih: 2026-10-07
 
+> Güncel follow-up (2026-11-13): Codex 0.169 fullscreen transcript'te `(1,1)` koordinatlı sentetik wheel, prompt header varken transcript alanı dışında kalıp yutulabiliyor. Neovim terminal normal mode ve tmux `codex-nav` içindeki `C-u/d` artık native PageUp/PageDown gönderir; Codex'te tam sayfa kaydırır. Aşağıdaki D8/AC9 ve half viewport QA kayıtları önceki davranışın tarihsel kanıtıdır.
+>
+> Güncel follow-up #2 (2026-11-13): Tam konuşma pager'ı eklendi. Terminal scrollback'i Codex'in ekrana çizmediği eski turları içermediği için `codex-nav` içinde `C-n`/`Enter` artık `codex-transcript.py` ile rollout'u (`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`) Markdown'a çevirip tam ekran Neovim pager'da açar. Thread kimliği: pane'deki codex pid → `lsof` açık rollout → yoksa süreç açılış zamanı ile `session_meta.timestamp` eşleşmesi. Kitty `Ctrl+N` dispatcher'ı (`kitty/ctrl-n-dispatch.sh`) aynı çıktıyı açar; kabuklarda eski scrollback davranışı korunur. Canlı app-server/IPC yolu kullanılamaz (daemon yok, sandbox soketi reddediyor).
+
 ## 1. İş gereksinimi
 Claude Code için kullanılan C-n normal navigation akışı Codex CLI için de tmux ve Neovim/Neovide terminalinde çalışmalı.
 
@@ -69,3 +73,8 @@ Mimari/domain/red-team: Codex adapter ayrı; direct child tespiti yetersiz; dela
 - Neovim tests/run-terminal-agent.sh: 91 process/PTY checks + 41 search/composer checks PASS; resize18/42 ve iki wheel yönü doğrulandı. Nested tmux fixture artık gerçek Codex gibi SGR mouse reporting açar.
 - tmux unittest: 5 tests OK (9.783s); güncel pane_height resize18/42 bytes ve navigation table korunması doğrulandı.
 - Parent implementer gerçek Codex0.160.1 isolated resume fork: viewport36→18rows, resize48→24rows; inverse up capture aynı, composer draft korundu. Prompt submit edilmedi.
+
+### Follow-up QA (native page, 2026-11-13)
+- Neovim `C-u/d` tek PageUp/PageDown byte dizisi gönderir; pencere 18/42 satıra değişse de wheel üretmez. Nested tmux üzerinden iki yön ve Claude/opencode/shell regression mevcut PTY testinde doğrulandı.
+- tmux `codex-nav` aynı tuşları aktif pane'e tek PageUp/PageDown olarak yollar; stale pane/process durumunda göndermez. 8 hedefli tmux testi geçti ve çalışan sunucudaki iki binding güncellendi.
+- `./tests/run-terminal-agent.sh`: 134 process/live PTY + 41 search/composer checks PASS. Canlı Codex 0.169 görsel kaydırma bu testte ölçülmedi; yeni Neovim terminali veya restart gerekir.

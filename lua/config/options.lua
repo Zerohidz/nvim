@@ -40,18 +40,21 @@ vim.opt.timeoutlen = 3000
 if vim.g.neovide then
   vim.env.TERM_PROGRAM = "ghostty"
   -- Sistem fontunu omarchy'den oku, hardcode etme (omarchy font set → restart yeter)
-  local font = vim.fn.systemlist("omarchy-font-current")[1]
-  if vim.v.shell_error ~= 0 or not font or font == "" then
-    font = "CaskaydiaMono Nerd Font Mono"
+  local font = "CaskaydiaMono Nerd Font Mono"
+  if vim.fn.executable("omarchy-font-current") == 1 then
+    local current = vim.fn.systemlist({ "omarchy-font-current" })[1]
+    if vim.v.shell_error == 0 and current and current ~= "" then
+      font = current
+    end
   end
   vim.o.guifont = font .. ":h10"
 
-  -- Ekran'a göre scale: Retina/HiDPI (OS scale >= 2) -> 1.8, 1x monitor (1080p vb.) -> 1.05
+  -- Ekran'a göre scale: Retina/HiDPI (OS scale >= 2) -> 1.55, 1x monitor (1080p vb.) -> 1.05
   -- Referans: menubar'li ana ekran (JXA). Pencereyi 1x monitörde kullanacaksan onu
   -- ana ekran yap; tek tuşla düzeltme: <C-0> (NeovideFitScale), ince ayar <C-*>/<C-->.
   -- Not: scale sadece acilista (VimEnter) uygulanir; pencere/split degisimlerinde
   -- (orn. neo-tree acilisi) resetlenmez, manuel zoom korunur.
-  local RETINA_SCALE = 1.8
+  local RETINA_SCALE = 1.55
   local FHD_SCALE = 1.05
   local LINUX_SCALE = 1.20 -- osascript yok; Linux'ta sabit scale (Hyprland kendi ölçekliyor)
   local function fit_display_scale()

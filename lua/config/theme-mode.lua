@@ -37,7 +37,7 @@ function M.resolve(mode)
       end
     end
   end
-  return "gruvbox"
+  return "tokyonight"
 end
 
 return M
