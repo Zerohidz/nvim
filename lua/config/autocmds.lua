@@ -36,25 +36,33 @@ vim.api.nvim_create_autocmd("BufAdd", {
 		if vim.bo[args.buf].buftype ~= "" or vim.api.nvim_buf_get_name(args.buf) == "" then
 			return
 		end
-		for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-			local name = vim.api.nvim_buf_get_name(buf)
-			if
-				buf ~= args.buf
-				and vim.api.nvim_buf_is_loaded(buf)
-				and vim.bo[buf].buftype == ""
-				and (name == "" or vim.fn.isdirectory(name) == 1)
-				and not vim.bo[buf].modified
-				and #vim.api.nvim_buf_get_lines(buf, 0, -1, false) <= 1
-			then
-				pcall(vim.api.nvim_buf_delete, buf, { force = true })
+		-- Ertelenir ve sadece hiçbir pencerede görünmeyen buffer silinir: aksi halde
+		-- pencere kuran eklentilerin (DiffBandit vb.) ortasında E814 veriyordu.
+		vim.schedule(function()
+			for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+				local name = vim.api.nvim_buf_get_name(buf)
+				if
+					buf ~= args.buf
+					and vim.api.nvim_buf_is_loaded(buf)
+					and vim.bo[buf].buftype == ""
+					and (name == "" or vim.fn.isdirectory(name) == 1)
+					and not vim.bo[buf].modified
+					and #vim.api.nvim_buf_get_lines(buf, 0, -1, false) <= 1
+					and #vim.fn.win_findbuf(buf) == 0
+				then
+					pcall(vim.api.nvim_buf_delete, buf, { force = true })
+				end
 			end
-		end
+		end)
 	end,
 })
 
 -- Yazi nvim terminalinde çalışırken <C-h> gibi nvim'in çaldığı Ctrl tuşlarını yazi'ye
 -- geri veren buffer-local override'ları kurar (yazi yokken davranış değişmez).
 require("config.terminal_passthrough").setup()
+
+-- Markdown buffer'larında sağ split'te canlı leaf önizlemesi (<leader>mp aç/kapat).
+require("config.leaf_preview").setup()
 
 -- persistence.nvim çıkışta oturumu kaydederken geçici klasördeki dosyaları (nvim /tmp/x.xml,
 -- test/script çalıştırmaları) arglist'e ve buffer listesine yazıyor; sonraki açılışta o dosya

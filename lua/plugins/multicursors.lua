@@ -3,6 +3,12 @@
 -- which-key'in buffer tetikleyicilerini (i, [, ], z) bozuk geri yüklüyordu → ı/i insert'e girmiyordu.
 local native = vim.fn.has("nvim-0.13") == 1
 
+-- 'follow' (buffer-local, varsayılan kapalı): hareketler tüm imleçlerde tekrarlansın. Global değer
+-- erken set edilir ki sonradan açılan buffer'lar da açık başlasın.
+if native then
+  vim.o.follow = true
+end
+
 -- <leader>j/k sonrası j/k basılı tutulursa (ya da arka arkaya basılırsa) imleç eklemeye devam et.
 -- Hyprland repeat_delay 250ms; 500ms j/k gelmezse ya da başka tuş basılırsa biter.
 -- Döngüyle tuş okunmuyor: plugin'in eklemesi feedkeys ile ertelenmiş çalışıyor. Bunun yerine geçici
@@ -56,8 +62,11 @@ local function setup_native()
   local function active()
     return #vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { limit = 1 }) > 0
   end
+  -- Yerleşik Q imleç koyarken 'follow'u kapatıyor (yoksa "Q*"daki * tüm imleçleri taşırdı).
+  -- Koyma bitince geri aç.
   local function normal(keys)
     vim.cmd.normal({ vim.keycode(keys), bang = true })
+    vim.bo.follow = true
   end
 
   local set = vim.keymap.set

@@ -10,6 +10,8 @@ return {
       end,
       desc = "Explorer Neo-tree (cwd ile aç)",
     },
+    -- <leader>ge artık DiffBandit (lua/plugins/diffbandit.lua)
+    { "<leader>ge", false },
   },
   opts = {
     event_handlers = {
