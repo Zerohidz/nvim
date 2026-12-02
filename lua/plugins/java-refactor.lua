@@ -2,6 +2,17 @@ return {
   {
     "mfussenegger/nvim-jdtls",
     opts = function(_, opts)
+      local project_name = opts.project_name
+      opts.project_name = function(root_dir)
+        local name = project_name(root_dir)
+        if not name or vim.fn.filereadable(vim.fs.joinpath(root_dir, ".git")) ~= 1 then
+          return name
+        end
+        -- Worktrees with the same directory name must not share Eclipse workspace state.
+        local path = vim.uv.fs_realpath(root_dir) or root_dir
+        return project_name(path) .. "-" .. vim.fn.sha256(path):sub(1, 12)
+      end
+
       -- A dedicated JDTLS runtime leaves the project's JAVA_HOME alone.
       local java_home = vim.env.JDTLS_JAVA_HOME
       if not java_home and vim.fn.has("mac") == 1 then
