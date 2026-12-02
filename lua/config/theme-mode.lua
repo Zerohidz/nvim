@@ -37,7 +37,8 @@ function M.resolve(mode)
       end
     end
   end
-  return "gruvbox"
+  -- Omarchy yok (Windows, macOS) ya da temasında nvim ayarı yok.
+  return "tokyonight-night"
 end
 
 return M
