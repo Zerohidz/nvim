@@ -130,7 +130,6 @@ return {
   keys = {
     { "<leader>ge", "<cmd>CodeDiff<cr>", desc = "Git değişiklikleri + diff (CodeDiff)" },
     { "<leader>gV", "<cmd>CodeDiff file HEAD<cr>", desc = "Diff: bu dosya (CodeDiff)" },
-    { "<leader>gH", "<cmd>CodeDiff history %<cr>", desc = "Bu dosyanın git geçmişi (CodeDiff)" },
   },
   opts = {
     diff = {

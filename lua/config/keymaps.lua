@@ -4,6 +4,13 @@
 
 require("config.alternate_highlight").setup()
 
+vim.keymap.set("n", "<leader>gH", function()
+  require("config.codediff_commits").open(true)
+end, { desc = "Dosya için commit diff’i seç" })
+vim.keymap.set("n", "<leader>gl", function()
+  require("config.codediff_commits").open(false)
+end, { desc = "Repo için commit diff’i seç" })
+
 -- Subword navigasyonu: ]v = ileri (e gibi, sona), [v = geri (b gibi, başa)
 -- iv/av text object'iyle tutarlı. Türkçe klavyede: üv / ğv
 -- PascalCase: Transformer|Maintenanc|e  Frontend|Busines|s
