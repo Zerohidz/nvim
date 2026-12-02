@@ -10,8 +10,9 @@ return {
 			local theme = require("lualine.utils.loader").load_theme("auto")
 			for _, mode in pairs(theme) do
 				for _, section in ipairs({ "b", "c" }) do
-					if mode[section] then
-						mode[section].bg = "None"
+					local colors = mode[section]
+					if type(colors) == "table" then
+						colors.bg = "None"
 					end
 				end
 			end
