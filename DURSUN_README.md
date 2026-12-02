@@ -50,9 +50,9 @@ gerçek terminal mode geçişi ve arama input'unu doğrular. Mevcut terminal buf
 mapping'leri `TermOpen` sırasında aldığı için config değişiminden sonra yeni terminal
 buffer aç veya Neovim/Neovide'yi yeniden başlat.
 
-### Neo-tree: yeni oturum (`N`) ve klasöre geçiş (`gN`)
+### Neo-tree: klasöre geçiş (`N`) ve yeni oturum (`gN`)
 
-Neo-tree'de bir klasörün üzerinde `N`: o klasörü çalışma dizini edinen **bağımsız** yeni
+Neo-tree'de bir klasörün üzerinde `gN`: o klasörü çalışma dizini edinen **bağımsız** yeni
 bir Neovim oturumu açar.
 
 - Neovide içindeysen: yeni Neovide penceresi (`neovide --chdir <klasör> -- "+Neotree focus"`); tmux ortam değişkeni miras alınmış olsa da GUI önceliklidir.
@@ -60,8 +60,10 @@ bir Neovim oturumu açar.
 - Diğer terminal oturumlarında: yeni Kitty penceresi ve içinde hedef klasörde Neovim (`open -na kitty --args --directory <klasör> <absolute-nvim> "+Neotree focus"`).
 - Dosyanın üzerinde basarsan klasörün kendisi değil **parent'ı** açılır.
 - Mevcut oturum etkilenmez; yeni süreç `detach` edildiği için bu nvim kapansa da yaşar.
-- `gN`: yeni pencere açmadan seçilen klasöre geçer; global cwd ve Neo-tree filesystem kökü değişir, açık dosyalar korunur. Dosyada parent klasör kullanılır.
-- `gP`: Neo-tree kökünün bir üst klasörüne çıkar; cwd ve Neo-tree kökünü günceller. Her basışta bir seviye yukarı çıkar.
+- `N`: mevcut oturumda seçilen klasöre geçer. Global cwd ve Neo-tree kökü değişir, açık dosyalar korunur. Dosyada parent klasör kullanılır.
+- `P`: Neo-tree kökünün bir üst klasörüne çıkar. Cwd ve Neo-tree kökünü günceller.
+- `K`: dosya önizlemesini açar veya kapatır.
+- `-`: tek alt klasörlü zincirleri ayrı ayrı gösterir veya birleştirir.
 - `Esc`: normal arama vurgusunu temizler; mevcut preview / floating pencere iptal davranışını korur.
 - Bu kısayollar yalnız Neo-tree içinde geçerlidir. Geçersiz yol veya gerekli executable eksikse hata bildirir.
 

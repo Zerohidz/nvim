@@ -33,7 +33,8 @@ return {
           end,
           desc = "Arama vurgusunu temizle / iptal et",
         },
-        ["gP"] = {
+        ["K"] = { "toggle_preview", config = { use_float = false } },
+        ["P"] = {
           function(state)
             local ok, err = pcall(function()
               vim.cmd.cd(vim.fn.fnamemodify(state.path or vim.fn.getcwd(), ":h"))
@@ -45,14 +46,14 @@ return {
           end,
           desc = "Üst klasöre geç (cwd ve Neo-tree kökü)",
         },
-        ["gN"] = {
+        ["N"] = {
           function(state)
             local node = state and state.tree and state.tree:get_node()
             require("config.open_folder_session").cd_node(node)
           end,
           desc = "Bu klasöre geç (cwd ve Neo-tree kökü)",
         },
-        ["N"] = {
+        ["gN"] = {
           function(state)
             local node = state and state.tree and state.tree:get_node()
             require("config.open_folder_session").open_node(node)
@@ -62,8 +63,18 @@ return {
       },
     },
     filesystem = {
+      group_empty_dirs = true,
+      scan_mode = "deep", -- Klasör zincirlerini dal ekrana çizilmeden önce tara.
       window = {
         mappings = {
+          ["-"] = {
+            function(state)
+              local node = state.tree:get_node()
+              state.group_empty_dirs = not state.group_empty_dirs
+              require("neo-tree.sources.manager").navigate(state, state.path, node and node.path)
+            end,
+            desc = "Ara klasörleri ayrı göster / birleştir",
+          },
           -- Türkçe düzende . → /: global normal arama eşlemesini kullan.
           ["/"] = "none",
         },

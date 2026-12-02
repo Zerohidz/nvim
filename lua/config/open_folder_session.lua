@@ -1,4 +1,4 @@
--- neo-tree'de N: imlecin olduğu klasörde BAĞIMSIZ yeni bir Neovim oturumu açar.
+-- neo-tree'de gN: imlecin olduğu klasörde BAĞIMSIZ yeni bir Neovim oturumu açar.
 -- Neovide: yeni GUI; tmux: yeni tmux penceresi; terminal: yeni Kitty penceresi.
 -- Argüman üretimi test edilebilir olsun diye saf (M.plan); spawn ayrı (M.open).
 -- Spec: docs/specs/neo-tree-terminal-and-cd.md
