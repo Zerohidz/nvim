@@ -576,11 +576,13 @@ vim.keymap.set("n", "<leader>cf", function()
 end, { desc = "Format" })
 
 -- Sadece dosya adını kopyalar (Örn: index.js)
-vim.keymap.set('n', '<leader>yf', "<cmd>let @+ = expand('%:t')<CR>", { desc = 'Dosya adını kopyala' })
+vim.keymap.set('n', '<leader>yf', function()
+  vim.fn.setreg('+', require('config.buffer_path').expand(':t'))
+end, { desc = 'Dosya adını kopyala' })
 
--- ama neo-tree kökünün olduğu yerden başlayarak dosya yolunu kopyalar (Örn: /home/user/project/index.js)
+-- Geçerli çalışma dizinine göre dosya yolunu kopyalar.
 vim.keymap.set('n', '<leader>yp', function()
-  local relative_path = vim.fn.expand('%:.') -- '.' işareti aktif çalışma dizinine göre path verir
+  local relative_path = require('config.buffer_path').expand(':.')
   vim.fn.setreg('+', relative_path)
   print("Kopyalanan yol (CWD): " .. relative_path)
 end, { desc = 'Dosya yolunu kopyala' })
