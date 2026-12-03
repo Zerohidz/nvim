@@ -39,8 +39,6 @@ function M.setup()
           if selected then break end
         end
         if not selected then return end
-        vim.api.nvim_win_close(popup_win, true)
-        vim.api.nvim_set_current_win(grid_win)
         local render = session._render
         for index, row in ipairs(render.ordered) do
           local pos = render.byte_positions[index] and render.byte_positions[index][selected]
@@ -49,6 +47,32 @@ function M.setup()
             break
           end
         end
+        vim.api.nvim_create_autocmd("BufEnter", {
+          buffer = popup_buf, once = true,
+          callback = function()
+            vim.schedule(function()
+              if not vim.api.nvim_buf_is_valid(popup_buf) or not vim.api.nvim_win_is_valid(popup_win) then return end
+              local updated = {}
+              for _, col in ipairs(columns) do
+                local value = data.effective_value(session.state, cell.row_idx, col)
+                local prefix = " " .. col .. string.rep(" ", max_width - vim.fn.strdisplaywidth(col)) .. "   "
+                local ok, decoded = pcall(vim.fn.json_decode, value or "")
+                local json = ok and type(decoded) == "table" and view._json_to_lines(decoded) or nil
+                if json and #json > 0 then
+                  updated[#updated + 1] = prefix .. json[1]
+                  for i = 2, #json do updated[#updated + 1] = string.rep(" ", #prefix) .. json[i] end
+                else
+                  updated[#updated + 1] = prefix .. (value and value:gsub("\n", "↵"):gsub("\r", "") or "NULL")
+                end
+              end
+              local cursor = vim.api.nvim_win_get_cursor(popup_win)
+              vim.bo[popup_buf].modifiable = true
+              vim.api.nvim_buf_set_lines(popup_buf, 0, -1, false, updated)
+              vim.bo[popup_buf].modifiable = false
+              vim.api.nvim_win_set_cursor(popup_win, { math.min(cursor[1], #updated), 0 })
+            end)
+          end,
+        })
         session.on_edit(buf, {
           row_idx = cell.row_idx, col_name = selected,
           value = data.effective_value(session.state, cell.row_idx, selected),
