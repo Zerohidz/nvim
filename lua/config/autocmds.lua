@@ -47,13 +47,50 @@ vim.api.nvim_create_autocmd("BufAdd", {
 					and vim.bo[buf].buftype == ""
 					and (name == "" or vim.fn.isdirectory(name) == 1)
 					and not vim.bo[buf].modified
-					and #vim.api.nvim_buf_get_lines(buf, 0, -1, false) <= 1
+					and vim.deep_equal(vim.api.nvim_buf_get_lines(buf, 0, -1, false), { "" })
 					and #vim.fn.win_findbuf(buf) == 0
 				then
 					pcall(vim.api.nvim_buf_delete, buf, { force = true })
 				end
 			end
 		end)
+	end,
+})
+
+-- Geçici boş buffer bir pencerede başka buffer ile değiştirildiğinde de temizle.
+-- BufAdd her zaman tetiklenmez (ör. zaten var olan terminal bufferına geçiş).
+vim.api.nvim_create_autocmd("BufHidden", {
+	group = vim.api.nvim_create_augroup("kill_hidden_empty_buffer", { clear = true }),
+	callback = function(args)
+		vim.schedule(function()
+			local buf = args.buf
+			if not vim.api.nvim_buf_is_valid(buf) or not vim.api.nvim_buf_is_loaded(buf) then return end
+			if vim.api.nvim_buf_get_name(buf) ~= "" or vim.bo[buf].buftype ~= "" or vim.bo[buf].modified
+				or #vim.fn.win_findbuf(buf) > 0 then return end
+			local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+			if #lines == 1 and lines[1] == "" then
+				pcall(vim.api.nvim_buf_delete, buf, { force = true })
+			end
+		end)
+	end,
+})
+
+-- mksession CodeDiff'in geçici tablarını kaydeder, ancak CodeDiff durumunu
+-- geri yükleyemez. Oturum açıldığında yalnız tamamen boş tabları kaldır.
+vim.api.nvim_create_autocmd("SessionLoadPost", {
+	group = vim.api.nvim_create_augroup("session_empty_tabs", { clear = true }),
+	callback = function()
+		for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
+			local wins = vim.api.nvim_tabpage_list_wins(tab)
+			if #vim.api.nvim_list_tabpages() > 1 and #wins == 1 then
+				local buf = vim.api.nvim_win_get_buf(wins[1])
+				if vim.api.nvim_buf_get_name(buf) == "" and vim.bo[buf].buftype == ""
+					and not vim.bo[buf].modified
+					and vim.deep_equal(vim.api.nvim_buf_get_lines(buf, 0, -1, false), { "" }) then
+					vim.cmd(vim.api.nvim_tabpage_get_number(tab) .. "tabclose")
+				end
+			end
+		end
 	end,
 })
 
