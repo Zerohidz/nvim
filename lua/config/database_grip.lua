@@ -124,10 +124,13 @@ function M.setup()
   local function setup_sidebar_keymaps()
     local win = schema.get_winid()
     if not win or not vim.api.nvim_win_is_valid(win) then return end
+    require("config.sidebar").place(win)
     local buf = vim.api.nvim_win_get_buf(win)
     vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<cr>",
       { buffer = buf, silent = true, desc = "Arama vurgusunu temizle" })
     require("config.sidebar").setup_buffer(buf)
+    vim.keymap.set("n", "q", schema.close,
+      { buffer = buf, silent = true, desc = "Şema panelini kapat" })
     for _, key in ipairs({ "n", "N" }) do pcall(vim.keymap.del, "n", key, { buffer = buf }) end
     vim.keymap.set("n", "l", function()
       local url = vim.b[buf].db
@@ -193,6 +196,8 @@ function M.setup()
   local setup_keymaps = view._setup_keymaps
   view._setup_keymaps = function(buf)
     setup_keymaps(buf)
+    vim.keymap.set("n", "q", M.toggle_workspace,
+      { buffer = buf, silent = true, desc = "Grip çalışma alanını gizle" })
     local fk_maps = vim.api.nvim_buf_call(buf, function()
       return { follow = vim.fn.maparg("gf", "n", false, true).callback,
         back = vim.fn.maparg("<C-o>", "n", false, true).callback }

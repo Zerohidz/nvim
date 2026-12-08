@@ -18,7 +18,8 @@ return {
         local result = list()
         local seen = {}
         for _, connection in ipairs(result) do seen[connection.url] = true end
-        local path = vim.g.db_ui_save_location .. "/connections.json"
+        -- Eski DBUI bağlantılarını yerinde oku; kayıtlı dosyalara dokunma.
+        local path = (vim.g.db_ui_save_location or vim.fn.stdpath("data") .. "/dadbod_ui") .. "/connections.json"
         if vim.fn.filereadable(path) == 0 then return result end
         local ok, saved = pcall(vim.fn.json_decode, table.concat(vim.fn.readfile(path), "\n"))
         if not ok or type(saved) ~= "table" then return result end
@@ -33,79 +34,13 @@ return {
       end
     end,
     keys = {
-      { "<leader>vg", "<cmd>GripConnect<cr>", desc = "Veritabanı hücrelerini düzenle" },
+      { "<leader>vg", "<cmd>GripConnect<cr>", desc = "Veritabanı bağlantısını seç" },
+      { "<leader>va", "<cmd>GripConnect<cr>", desc = "Veritabanı bağlantılarını yönet" },
+      { "<leader>vv", function() require("config.database_grip").toggle_workspace() end,
+        desc = "Grip ve editör arasında geçiş" },
       { "<leader>vt", function() require("config.database_grip").toggle_workspace() end,
         desc = "Grip ve editör arasında geçiş" },
     },
-  },
-  {
-    "kristijanhusak/vim-dadbod-ui",
-    dependencies = { "tpope/vim-dadbod" },
-    cmd = { "DBUI", "DBUIToggle", "DBUIAddConnection", "DBUIFindBuffer" },
-    keys = {
-      { "<leader>vv", "<cmd>DBUIToggle<cr>", desc = "Veritabanı paneli" },
-      { "<leader>va", "<cmd>DBUIAddConnection<cr>", desc = "Veritabanı bağlantısı ekle" },
-    },
-    init = function()
-      require("config.database_help").setup()
-      require("config.database_results").setup()
-      require("config.database_colors").setup()
-      local data = vim.fn.stdpath("data") .. "/dadbod_ui"
-      vim.g.db_ui_save_location = data
-      vim.g.db_ui_tmp_query_location = data .. "/tmp"
-      vim.g.db_ui_use_nerd_fonts = 1
-      vim.g.db_ui_win_position = require("config.sidebar").position
-      vim.g.db_ui_show_database_icon = 1
-      vim.g.db_ui_execute_on_save = 0 -- Run explicitly with <leader>vr.
-      vim.g.db_ui_auto_execute_table_helpers = 0
-      -- Dadbod's default S/E shadow Scratch and Neo-tree in query buffers.
-      vim.g.db_ui_disable_mappings_sql = 1
-      vim.g.db_ui_disable_mappings_javascript = 1
-      -- DBUI sorgu buffer'ları geçici; kapatırken "kaydedilsin mi?" diye sorma (LazyVim confirm=true).
-      -- Kaydetmek istersen Space v w var.
-      vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "TextChangedP", "InsertLeave" }, {
-        group = vim.api.nvim_create_augroup("DatabaseQueryNoPrompt", { clear = true }),
-        callback = function(event)
-          if vim.b[event.buf].dbui_db_key_name then vim.bo[event.buf].modified = false end
-        end,
-      })
-      vim.api.nvim_create_autocmd("FileType", {
-        group = vim.api.nvim_create_augroup("DatabaseKeymaps", { clear = true }),
-        pattern = { "sql", "mysql", "plsql", "dbout" },
-        callback = function(event)
-          local function map(modes, key, target, desc)
-            vim.keymap.set(modes, "<leader>v" .. key, "<Plug>(DBUI_" .. target .. ")",
-              { buffer = event.buf, remap = true, silent = true, desc = desc })
-          end
-          if vim.bo[event.buf].filetype == "dbout" then
-            for _, direction in ipairs({ "h", "l" }) do
-              local side = direction
-              vim.keymap.set("n", "<C-" .. side .. ">", function()
-                require("config.database_results").navigate_or_scroll(side)
-              end, { buffer = event.buf, silent = true,
-                desc = side == "h" and "Sol pencere / yarım ekran sola" or "Sağ pencere / yarım ekran sağa" })
-            end
-            vim.keymap.set("n", "<leader>vl", require("config.database_results").toggle,
-              { buffer = event.buf, silent = true, desc = "Database result layout (keep record)" })
-            for _, lhs in ipairs({ "<C-t>", "<C-ğ>" }) do -- Ctrl+ğ: Ctrl+ü'nün (ileri) tersi
-              vim.keymap.set("n", lhs, require("config.database_results").back,
-                { buffer = event.buf, silent = true, desc = "Önceki sonuca dön (FK atlaması geri)" })
-            end
-            -- Plugin'in <C-]> atlaması detay görünümde bozuk; kendi sürümümüz her iki görünümde çalışır.
-            for _, lhs in ipairs({ "<C-]>", "<C-ü>" }) do
-              vim.keymap.set("n", lhs, require("config.database_results").jump_to_foreign_key,
-                { buffer = event.buf, silent = true, desc = "Foreign key'in tablosundaki satıra git" })
-            end
-            vim.keymap.set("n", "<leader>R", require("config.database_results").toggle,
-              { buffer = event.buf, silent = true, desc = "Database result layout (keep record)" })
-          else
-            map({ "n", "x" }, "r", "ExecuteQuery", "Run database query")
-            map("n", "w", "SaveQuery", "Save database query")
-            map("n", "e", "EditBindParameters", "Database bind parameters")
-          end
-        end,
-      })
-    end,
   },
   {
     "kristijanhusak/vim-dadbod-completion",
