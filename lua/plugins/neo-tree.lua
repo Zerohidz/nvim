@@ -26,6 +26,20 @@ return {
     window = {
       position = require("config.sidebar").position,
       mappings = {
+        ["e"] = {
+          function(state)
+            local longest = 0
+            for row = 1, vim.api.nvim_buf_line_count(state.bufnr) do
+              local node = state.tree:get_node(row)
+              if node then
+                longest = math.max(longest, vim.fn.strdisplaywidth(node.name or "") + node:get_depth() * 2 + 8)
+              end
+            end
+            require("config.sidebar").toggle_width(state.winid, longest)
+          end,
+          desc = "Panel genişliğini değiştir",
+        },
+        ["."] = { function() vim.api.nvim_feedkeys("/", "n", false) end, desc = "Metin ara" },
         ["<esc>"] = {
           function(state)
             vim.v.hlsearch = 0

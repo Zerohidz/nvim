@@ -133,3 +133,20 @@ vim.api.nvim_create_autocmd("User", {
 		end
 	end,
 })
+
+-- DBUI ve CodeDiff panelleri dosya buffer'larından ayrı tuşlara sahiptir.
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("shared_sidebar_search", { clear = true }),
+  pattern = { "dbui", "codediff-explorer" },
+  callback = function(event)
+    vim.schedule(function()
+      if vim.api.nvim_buf_is_valid(event.buf) then
+        if vim.bo[event.buf].filetype == "dbui" then
+          require("config.sidebar").setup_buffer(event.buf)
+        else
+          require("config.sidebar").text_search(event.buf)
+        end
+      end
+    end)
+  end,
+})

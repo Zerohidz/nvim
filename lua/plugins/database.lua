@@ -34,6 +34,8 @@ return {
     end,
     keys = {
       { "<leader>vg", "<cmd>GripConnect<cr>", desc = "Veritabanı hücrelerini düzenle" },
+      { "<leader>vt", function() require("config.database_grip").toggle_workspace() end,
+        desc = "Grip ve editör arasında geçiş" },
     },
   },
   {
@@ -90,8 +92,10 @@ return {
                 { buffer = event.buf, silent = true, desc = "Önceki sonuca dön (FK atlaması geri)" })
             end
             -- Plugin'in <C-]> atlaması detay görünümde bozuk; kendi sürümümüz her iki görünümde çalışır.
-            vim.keymap.set("n", "<C-]>", require("config.database_results").jump_to_foreign_key,
-              { buffer = event.buf, silent = true, desc = "Foreign key'in tablosundaki satıra git" })
+            for _, lhs in ipairs({ "<C-]>", "<C-ü>" }) do
+              vim.keymap.set("n", lhs, require("config.database_results").jump_to_foreign_key,
+                { buffer = event.buf, silent = true, desc = "Foreign key'in tablosundaki satıra git" })
+            end
             vim.keymap.set("n", "<leader>R", require("config.database_results").toggle,
               { buffer = event.buf, silent = true, desc = "Database result layout (keep record)" })
           else

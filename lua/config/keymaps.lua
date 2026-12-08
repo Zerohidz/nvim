@@ -465,6 +465,14 @@ vim.api.nvim_create_autocmd("TermOpen", {
 
 -- Insert modunda da Ctrl-H/J/K/L ile komşu pencereye geç.
 -- Yazi terminal modundaki istisnayı terminal_passthrough buffer bazında yönetir.
+if not vim.g.neovide then
+  for key, label in pairs({ h = "Sol", j = "Alt", k = "Üst", l = "Sağ" }) do
+    vim.keymap.set("n", "<C-" .. key .. ">", function()
+      local target = vim.fn.win_getid(vim.fn.winnr(key))
+      if target ~= 0 then vim.api.nvim_set_current_win(target) end
+    end, { silent = true, desc = label .. " pencereye geç" })
+  end
+end
 vim.keymap.set("i", "<C-h>", [[<Esc><C-w>h]], opts)
 vim.keymap.set("i", "<C-j>", [[<Esc><C-w>j]], opts)
 vim.keymap.set("i", "<C-k>", [[<Esc><C-w>k]], opts)
