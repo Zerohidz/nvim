@@ -26,16 +26,16 @@ function M.open(file_only)
   return pick({
     cwd = root,
     follow = false,
-    focus = "list",
+    focus = "input",
     title = file_only and "Dosya commit’leri · Space g H" or "Repo commit’leri · Space g l",
     win = {
       input = {
         keys = { ["<Space>"] = "select_and_next" },
         footer = {
           { " ↑↓ ", "Special" },
-          { " i ", "Special" },
+          { " Yaz ", "Special" },
           { "Ara  ", "FloatFooter" },
-          { "Space ", "Special" },
+          { "Tab ", "Special" },
           { "İşaretle  ", "FloatFooter" },
           { "Enter ", "Special" },
           { "Diff", "FloatFooter" },
