@@ -528,11 +528,11 @@ if vim.g.neovide then
   -- bu map orada da paste yapsın diye.
   vim.keymap.set("t", "<C-v>", paste, { noremap = true, silent = true, desc = "Paste (Neovide terminal mode)" })
 
-  -- Command+Backspace: arkaplan transparency aç/kapa (options.lua'daki 0.95 <-> 1.0)
-  local transparent_opacity = vim.g.neovide_opacity or 0.95
+  -- Command+Backspace: sadece normal arka planın şeffaflığını aç/kapa.
+  local transparent_opacity = vim.g.neovide_normal_opacity or 0.85
   vim.keymap.set({ "n", "i", "v", "c", "t" }, "<D-BS>", function()
-    local opaque = (vim.g.neovide_opacity or transparent_opacity) >= 1.0
-    vim.g.neovide_opacity = opaque and transparent_opacity or 1.0
+    local opaque = (vim.g.neovide_normal_opacity or transparent_opacity) >= 1.0
+    vim.g.neovide_normal_opacity = opaque and transparent_opacity or 1.0
     vim.notify("Neovide transparency: " .. (opaque and "açık" or "kapalı"))
   end, { noremap = true, silent = true, desc = "Toggle transparency (Neovide)" })
 

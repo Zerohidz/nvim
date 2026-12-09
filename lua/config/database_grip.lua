@@ -34,6 +34,13 @@ end
 function M.setup()
   require("config.grip_postgres_fk").setup()
   local view = require("dadbod-grip.view")
+  -- DISTINCT over an entire remote table can block every cell edit for seconds.
+  -- Use already cached enum hints without starting synchronous database queries.
+  view.enum_hint_values = function(session, col_name)
+    local table_name = session and session.state and session.state.table_name
+    local cache = table_name and session.enum_cache and session.enum_cache[table_name]
+    return cache and cache[col_name] or nil
+  end
   local data = require("dadbod-grip.data")
   local schema = require("dadbod-grip.schema")
   local pending_columns = {}
@@ -224,14 +231,35 @@ function M.setup()
       local popup_win = vim.api.nvim_get_current_win()
       if popup_win == grid_win then return end
       local popup_buf = vim.api.nvim_get_current_buf()
+      local function resize_details()
+        local max_width = math.max(1, math.min(vim.o.columns - 4, math.floor(vim.o.columns * 2 / 3) - 2))
+        local max_height = math.max(1, math.min(vim.o.lines - vim.o.cmdheight - 4, math.floor(vim.o.lines * 0.85)))
+        local longest = 0
+        for _, line in ipairs(vim.api.nvim_buf_get_lines(popup_buf, 0, -1, false)) do
+          longest = math.max(longest, vim.fn.strdisplaywidth(line))
+        end
+        local width = math.min(max_width, math.max(30, longest + 2))
+        local height = math.min(max_height, vim.api.nvim_buf_line_count(popup_buf))
+        vim.api.nvim_win_set_config(popup_win, {
+          relative = "editor", width = width, height = height,
+          row = math.max(0, math.floor((vim.o.lines - vim.o.cmdheight - height - 2) / 2)),
+          col = math.max(0, math.floor((vim.o.columns - width - 2) / 2)),
+        })
+      end
+      resize_details()
+      vim.wo[popup_win].wrap = true
       local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
       local float = vim.api.nvim_get_hl(0, { name = "NormalFloat", link = false })
-      vim.api.nvim_set_hl(0, "GripRowViewOpaque", {
-        fg = float.fg or normal.fg,
-        bg = float.bg or normal.bg or (vim.o.background == "light" and 0xffffff or 0x1e1e1e),
-      })
+      -- Terminals may apply opacity to cells matching their default background.
+      -- Use a visually identical but distinct color for this float's background.
+      local bg = float.bg or normal.bg or (vim.o.background == "light" and 0xffffff or 0x1e1e1e)
+      local blue = bit.band(bg, 0xff)
+      bg = bg + (blue == 0xff and -1 or 1)
+      vim.api.nvim_set_hl(0, "GripRowViewOpaque", { fg = float.fg or normal.fg, bg = bg, blend = 0 })
       vim.wo[popup_win].winblend = 0
-      vim.wo[popup_win].winhighlight = "Normal:GripRowViewOpaque,NormalFloat:GripRowViewOpaque"
+      vim.wo[popup_win].winhighlight = table.concat({
+        "Normal:GripRowViewOpaque", "NormalNC:GripRowViewOpaque", "NormalFloat:GripRowViewOpaque",
+      }, ",")
       -- Grip dismisses its info float on WinLeave, including when its editor opens.
       for _, autocmd in ipairs(vim.api.nvim_get_autocmds({ event = "WinLeave", buffer = popup_buf })) do
         vim.api.nvim_del_autocmd(autocmd.id)
@@ -357,6 +385,7 @@ function M.setup()
               vim.bo[popup_buf].modifiable = true
               vim.api.nvim_buf_set_lines(popup_buf, 0, -1, false, updated)
               vim.bo[popup_buf].modifiable = false
+              resize_details()
               color_details()
               vim.api.nvim_win_set_cursor(popup_win, { math.min(cursor[1], #updated), 0 })
             end)
