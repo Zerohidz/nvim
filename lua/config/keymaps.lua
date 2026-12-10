@@ -529,7 +529,7 @@ if vim.g.neovide then
   vim.keymap.set("t", "<C-v>", paste, { noremap = true, silent = true, desc = "Paste (Neovide terminal mode)" })
 
   -- Command+Backspace: sadece normal arka planın şeffaflığını aç/kapa.
-  local transparent_opacity = vim.g.neovide_normal_opacity or 0.85
+  local transparent_opacity = 0.85
   vim.keymap.set({ "n", "i", "v", "c", "t" }, "<D-BS>", function()
     local opaque = (vim.g.neovide_normal_opacity or transparent_opacity) >= 1.0
     vim.g.neovide_normal_opacity = opaque and transparent_opacity or 1.0
