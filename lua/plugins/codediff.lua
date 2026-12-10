@@ -1,6 +1,6 @@
 -- codediff.nvim: VSCode tarzı git diff. unified.nvim'in ve neo-tree git_status'un (<leader>ge) yerine.
 --   * `yoh` silinen bloğu kopyalar. `t` ile yan yana görünüme geçilir.
---   * Değişen dosyalar paneli sağda (config/sidebar.lua). j/k ile gezince diff o dosyaya geçer.
+--   * Değişen dosyalar paneli sağda (config/sidebar.lua). Dosyada l ile diff'e geçilir.
 --   * Panelde neo-tree tuşları: ga/gu stage/unstage, gr değişikliği geri al, gp/gl push/pull.
 --     Plugin'in kendi tuşları: `-` stage/unstage, S/U tümünü stage/unstage, X geri al, g? yardım.
 
@@ -649,7 +649,7 @@ return {
       -- "right" plugin'in ayar listesinde yok; panel bileşeni destekliyor, yerleşimi aşağıda yamalıyoruz.
       position = sidebar_position,
       view_mode = "tree",
-      auto_open_on_cursor = true, -- j/k ile gezerken diff o dosyaya geçsin
+      auto_open_on_cursor = false, -- j/k ile gezerken panelde kal
     },
     keymaps = {
       view = {

@@ -1,0 +1,9 @@
+{"url": "sqlite:/tmp/codex-grip-content-width.db", "table": "short_data", "elapsed_ms": 6, "ts": 1796799923, "type": "query", "sql": "SELECT * FROM \"short_data\" LIMIT 100"}
+{"url": "sqlite:/tmp/codex-grip-content-width.db", "table": "long_data", "elapsed_ms": 6, "ts": 1796799923, "type": "query", "sql": "SELECT * FROM \"long_data\" LIMIT 100"}
+{"url": "sqlite:/tmp/codex-grip-content-width.db", "table": "short_data", "elapsed_ms": 6, "ts": 1796799923, "type": "query", "sql": "SELECT * FROM \"short_data\" LIMIT 100"}
+{"url": "sqlite:/tmp/codex-grip-content-width.db", "table": "long_data", "elapsed_ms": 5, "ts": 1796799923, "type": "query", "sql": "SELECT * FROM \"long_data\" LIMIT 100"}
+{"url": "sqlite:/tmp/codex-grip-content-width.db", "table": "short_data", "elapsed_ms": 10, "ts": 1796799929, "type": "query", "sql": "SELECT * FROM \"short_data\" LIMIT 100"}
+{"url": "sqlite:/tmp/codex-grip-content-width.db", "table": "long_data", "elapsed_ms": 8, "ts": 1796799929, "type": "query", "sql": "SELECT * FROM \"long_data\" LIMIT 100"}
+{"url": "sqlite:/tmp/codex-grip-content-width.db", "table": "short_data", "elapsed_ms": 7, "ts": 1796799929, "type": "query", "sql": "SELECT * FROM \"short_data\" LIMIT 100"}
+{"url": "sqlite:/tmp/codex-grip-content-width.db", "table": "long_data", "elapsed_ms": 8, "ts": 1796799929, "type": "query", "sql": "SELECT * FROM \"long_data\" LIMIT 100"}
+{"url": "sqlite:/tmp/codex-grip-content-width.db", "table": "short_data", "elapsed_ms": 6, "ts": 1796800043, "type": "query", "sql": "SELECT * FROM \"short_data\" LIMIT 100"}

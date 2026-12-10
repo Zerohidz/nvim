@@ -32,6 +32,7 @@ function M.toggle_workspace()
 end
 
 function M.setup()
+  require("config.grip_keychain").setup()
   require("config.grip_postgres_fk").setup()
   local view = require("dadbod-grip.view")
   -- DISTINCT over an entire remote table can block every cell edit for seconds.
