@@ -49,12 +49,12 @@ if vim.g.neovide then
   end
   vim.o.guifont = font .. ":h10"
 
-  -- Ekran'a göre scale: Retina/HiDPI (OS scale >= 2) -> 1.55, 1x monitor (1080p vb.) -> 1.05
-  -- Referans: menubar'li ana ekran (JXA). Pencereyi 1x monitörde kullanacaksan onu
-  -- ana ekran yap; tek tuşla düzeltme: <C-0> (NeovideFitScale), ince ayar <C-*>/<C-->.
+  -- Ana ekran: Mac'in yerleşik ekranı -> 1.55, HiDPI harici ekran -> 1.35, 1x ekran -> 1.05.
+  -- Referans menubar'lı ana ekran; <C-0> ile yeniden uygula, <C-*>/<C--> ile ince ayar yap.
   -- Not: scale sadece acilista (VimEnter) uygulanir; pencere/split degisimlerinde
   -- (orn. neo-tree acilisi) resetlenmez, manuel zoom korunur.
   local RETINA_SCALE = 1.55
+  local EXTERNAL_HIDPI_SCALE = 1.35
   local FHD_SCALE = 1.05
   local LINUX_SCALE = 1.20 -- osascript yok; Linux'ta sabit scale (Hyprland kendi ölçekliyor)
   local function fit_display_scale()
@@ -67,11 +67,12 @@ if vim.g.neovide then
       "-l",
       "JavaScript",
       "-e",
-      [[ObjC.import("Cocoa"); String($.NSScreen.screens.objectAtIndex(0).backingScaleFactor)]],
+      [[ObjC.import("Cocoa"); ObjC.import("CoreGraphics"); var s = $.NSScreen.screens.objectAtIndex(0); var id = s.deviceDescription.objectForKey("NSScreenNumber").unsignedIntValue; String($.CGDisplayIsBuiltin(id)) + " " + String(s.backingScaleFactor)]],
     })
-    local sf = ok and tonumber((out or ""):match("%d+%.?%d*"))
-    if sf then
-      vim.g.neovide_scale_factor = sf >= 2 and RETINA_SCALE or FHD_SCALE
+    local builtin, scale = (out or ""):match("^(%d+)%s+(%d+%.?%d*)")
+    if ok and builtin and scale then
+      vim.g.neovide_scale_factor = builtin == "1" and RETINA_SCALE
+        or (tonumber(scale) >= 2 and EXTERNAL_HIDPI_SCALE or FHD_SCALE)
     end
   end
   vim.g.neovide_scale_factor = vim.fn.has("mac") == 1 and RETINA_SCALE or LINUX_SCALE -- acilis defaultu; VimEnter'da duzeltildi
