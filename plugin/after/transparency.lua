@@ -1,4 +1,5 @@
-if vim.g.neovide then
+-- Başlangıçta tema arka planlarını koru.
+if true then
 	return
 end
 

@@ -10,6 +10,16 @@ return {
     "joryeugene/dadbod-grip.nvim",
     opts = {},
     config = function(_, opts)
+      -- Grip has no storage option. Keep per-project state outside ~/dev.
+      local paths = require("dadbod-grip.paths")
+      local grip_dir = paths.grip_dir
+      local dev_prefix = (vim.uv.fs_realpath(vim.fn.expand("~/dev")) or vim.fn.expand("~/dev")) .. "/"
+      paths.grip_dir = function()
+        local cwd = vim.uv.fs_realpath(vim.fn.getcwd()) or vim.fn.getcwd()
+        if not vim.startswith(cwd, dev_prefix) then return grip_dir() end
+        local root = vim.fs.root(cwd, ".git") or paths.project_root()
+        return vim.fn.stdpath("state") .. "/grip/projects/" .. vim.fn.sha256(root)
+      end
       require("dadbod-grip").setup(opts)
       require("config.database_grip").setup()
       local connections = require("dadbod-grip.connections")

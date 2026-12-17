@@ -234,6 +234,7 @@ vim.api.nvim_create_autocmd("TermOpen", {
         local agent = terminal_agent.agent()
         if agent then
           local agent_bytes = keys[agent] or keys.claude
+          if type(agent_bytes) == "function" then agent_bytes = agent_bytes() end
           vim.api.nvim_chan_send(vim.b.terminal_job_id, agent_bytes)
           vim.defer_fn(function() vim.cmd("redraw!") end, 80)
           return
@@ -318,15 +319,21 @@ vim.api.nvim_create_autocmd("TermOpen", {
       end, terminal_expr_opts)
     end
     -- Ctrl+D/Ctrl+U yerine PageDown/PageUp: Claude'da default halfPage,
-    -- Codex fullscreen transcript'te native tam sayfa scroll. Claude'un
+    -- Codex fullscreen transcript'te wheel ile yaklaşık yarım sayfa scroll. Claude'un
     -- Ctrl+U input kill-line davranışı korunur (Scroll context çakışıyordu).
     -- opencode: Ctrl+D/U uygulamadan çıkış/başka iş; native session.half.page
     -- (Ctrl+Alt+D/U), session.first (Alt+Home), session.last (Ctrl+Alt+G).
+    local function codex_half_page(button)
+      local height = vim.api.nvim_win_get_height(0)
+      local width = vim.api.nvim_win_get_width(0)
+      local wheel = string.format("\x1b[<%d;%d;%dM", button, math.max(1, math.floor(width / 2)), math.max(2, math.floor(height / 3)))
+      return wheel:rep(math.max(1, math.floor((height + 3) / 6)))
+    end
     vim.keymap.set("n", "<C-d>", send("<C-d>", {
-      claude = "\x1b[6~", opencode = "\x1b\x04",
+      claude = "\x1b[6~", codex = function() return codex_half_page(65) end, opencode = "\x1b\x04",
     }), map_opts) -- Codex/Claude PageDown
     vim.keymap.set("n", "<C-u>", send("<C-u>", {
-      claude = "\x1b[5~", opencode = "\x1b\x15",
+      claude = "\x1b[5~", codex = function() return codex_half_page(64) end, opencode = "\x1b\x15",
     }), map_opts) -- Codex/Claude PageUp
     vim.keymap.set("n", "gg", send("gg", { claude = "\x1b[1;5H", opencode = "\x1b[1;3H" }), map_opts) -- Ctrl+Home
     -- G (scroll:bottom, Ctrl+End): claude code'un bilinen bug'ı (>1 sayfa
@@ -529,7 +536,7 @@ if vim.g.neovide then
   vim.keymap.set("t", "<C-v>", paste, { noremap = true, silent = true, desc = "Paste (Neovide terminal mode)" })
 
   -- Command+Backspace: sadece normal arka planın şeffaflığını aç/kapa.
-  local transparent_opacity = vim.g.neovide_normal_opacity or 0.85
+  local transparent_opacity = 0.85
   vim.keymap.set({ "n", "i", "v", "c", "t" }, "<D-BS>", function()
     local opaque = (vim.g.neovide_normal_opacity or transparent_opacity) >= 1.0
     vim.g.neovide_normal_opacity = opaque and transparent_opacity or 1.0

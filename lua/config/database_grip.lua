@@ -42,6 +42,48 @@ function M.setup()
     local cache = table_name and session.enum_cache and session.enum_cache[table_name]
     return cache and cache[col_name] or nil
   end
+  local filters = require("dadbod-grip.view.keymaps_sort_filter")
+  local setup_filters = filters.setup
+  filters.setup = function(bufnr, ctx)
+    local kmap = ctx.kmap
+    ctx.kmap = function(action, callback, desc)
+      if action ~= "grid_filter_where" then return kmap(action, callback, desc) end
+      kmap(action, function()
+        local column = ctx.cursor_column()
+        local session = ctx.session()
+        local column_type
+        for _, info in ipairs(session and session._column_info or {}) do
+          if info.column_name == column then column_type = (info.data_type or ""):lower(); break end
+        end
+        local quoted = column_type and (column_type:find("char", 1, true)
+          or column_type:find("text", 1, true) or column_type:find("uuid", 1, true)
+          or column_type:find("date", 1, true) or column_type:find("time", 1, true))
+        local ui = require("dadbod-grip.ui")
+        local input = ui.input
+        ui.input = function(opts)
+          if column then
+            opts.default = require("dadbod-grip.sql").quote_column(column) .. " = " .. (quoted and "''" or "")
+            if quoted then
+              vim.api.nvim_create_autocmd("CmdlineEnter", {
+                once = true,
+                callback = function()
+                  vim.schedule(function()
+                    if vim.fn.getcmdtype() == "@" then vim.fn.setcmdpos(#opts.default) end
+                  end)
+                end,
+              })
+            end
+          end
+          return input(opts)
+        end
+        local ok, err = pcall(callback)
+        ui.input = input
+        if not ok then error(err) end
+      end, desc)
+    end
+    setup_filters(bufnr, ctx)
+    ctx.kmap = kmap
+  end
   local data = require("dadbod-grip.data")
   local schema = require("dadbod-grip.schema")
   local pending_columns = {}
