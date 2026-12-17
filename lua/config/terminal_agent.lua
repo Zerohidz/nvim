@@ -162,8 +162,11 @@ local function tmux_pane(process, run)
   for line in clients:gmatch("[^\n]+") do
     local pid, tty = line:match("^(%d+)%s+(%S+)$")
     if tonumber(pid) == process.pid then
-      local pane = run(vim.list_extend(vim.deepcopy(command), { "display-message", "-c", tty, "-p", "#{pane_pid}" }))
-      return pane and tonumber(pane:match("^%s*(%d+)%s*$"))
+      local pane = run(vim.list_extend(vim.deepcopy(command), { "display-message", "-c", tty, "-p", "#{pane_pid} #{pane_id}" }))
+      local pane_pid, pane_id = (pane or ""):match("^%s*(%d+)%s+(%%%d+)%s*$")
+      if pane_pid then
+        return tonumber(pane_pid), vim.list_extend(command, { "send-keys", "-t", pane_id })
+      end
     end
   end
 end
@@ -172,7 +175,7 @@ function M.detect(root_pid, processes, run, match)
   run = run or system
   match = match or M.is_codex_command
   local seen = {}
-  local function visit(pid, terminal_tty)
+  local function visit(pid, terminal_tty, tmux_send)
     if seen[pid] then
       return false
     end
@@ -193,18 +196,22 @@ function M.detect(root_pid, processes, run, match)
     -- '+' is the portable BSD/Linux ps foreground process group marker.
     if process and process.stat:find("+", 1, true) and not process.stat:find("[TXZ]") then
       if match(process.command) then
-        return pid
+        return pid, tmux_send
       end
-      local pane_pid = tmux_pane(process, run)
-      local found = pane_pid and visit(pane_pid)
-      if found then
-        return found
+      local pane_pid, pane_send = tmux_pane(process, run)
+      if pane_pid then
+        local found, send = visit(pane_pid, nil, pane_send)
+        if found then
+          return found, send
+        end
       end
     end
     for child_pid, child in pairs(processes) do
-      local found = child.ppid == pid and visit(child_pid, terminal_tty)
-      if found then
-        return found
+      if child.ppid == pid then
+        local found, send = visit(child_pid, terminal_tty, tmux_send)
+        if found then
+          return found, send
+        end
       end
     end
     return false
@@ -227,22 +234,25 @@ function M.detect_in_buffer(match)
     return nil
   end
   local processes = M.parse_processes(output)
-  return M.detect(pid, processes, nil, match), processes
+  local found, tmux_send = M.detect(pid, processes, nil, match)
+  return found, processes, tmux_send
 end
 
 -- One ps snapshot per key press: returns kind ("codex"/"opencode") and pid of
 -- the foreground agent in the current terminal buffer, or nil.
 function M.agent()
-  local found, processes = M.detect_in_buffer(function(command)
+  local found, processes, tmux_send = M.detect_in_buffer(function(command)
     return M.agent_kind(command) ~= nil
   end)
   if found then
-    return M.agent_kind(processes[found].command), found
+    return M.agent_kind(processes[found].command), found, tmux_send
   end
 end
 function M.codex_pid()
-  local kind, pid = M.agent()
-  return kind == "codex" and pid or nil
+  local kind, pid, tmux_send = M.agent()
+  if kind == "codex" then
+    return pid, tmux_send
+  end
 end
 function M.is_codex_running()
   return not not M.codex_pid()

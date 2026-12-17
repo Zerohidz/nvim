@@ -31,7 +31,7 @@ local steps = {
   function() mode("n"); input(".", "\x1bOR") end,
   function() mode("t"); input("nNqQUERY", "nNqQUERY") end,
   function() mode("t"); bytes(); input("<CR>") end,
-  function() mode("n"); bytes(); input("n", "\r") end,
+  function() mode("n"); bytes(); input("n", "\x0e") end,
   function() mode("n"); bytes(); input("N", "\x10") end,
   function() mode("n"); bytes(); input("i") end,
   function() mode("t"); input("nN", "nN") end,
@@ -50,7 +50,7 @@ local steps = {
   function() mode("t"); bytes(); check(vim.b.codex_search_pid == nil, "composer Enter preserves mode"); input("<C-n>") end,
   function() mode("n"); input("/", "\x1bOR") end,
   function() mode("t"); input("manual", "manual"); input("<C-n>") end,
-  function() mode("n"); input("nN", "\r\x10") end,
+  function() mode("n"); input("nN", "\x0e\x10") end,
   function() mode("n"); bytes(); input("i") end,
   function()
     mode("t")

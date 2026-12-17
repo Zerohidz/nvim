@@ -73,7 +73,7 @@ check(agent.detect(20, tmux_snapshot, function(command)
     return "99 /dev/pts/other\n21 /dev/pts/3\n"
   end
   check(command[6] == "/dev/pts/3", "query exact matching client")
-  return "30\n"
+  return "30 %3\n"
 end), "tmux active pane")
 check(queries[1][2] == "-L" and queries[1][3] == "private", "tmux custom socket")
 check(not agent.detect(20, tmux_snapshot, function() return "99 /dev/pts/other\n" end), "never borrow another client")
@@ -210,6 +210,13 @@ if vim.fn.executable("tmux") == 1 then
     check(vim.wait(1000, function() return read(pane_log) == hex(wheel(64)) end), "wheel up through tmux")
     mapping("<C-d>")()
     check(vim.wait(1000, function() return read(pane_log) == hex(wheel(64) .. wheel(65)) end), "wheel down through tmux")
+    tmux_run({ "bind-key", "-n", "C-n", "set-option", "-g", "@intercepted", "yes" })
+    mapping(".")()
+    mapping("N")()
+    mapping("n")()
+    local search_bytes = wheel(64) .. wheel(65) .. "\x1bOR\x10\x0e"
+    check(vim.wait(1000, function() return read(pane_log) == hex(search_bytes) end), "search navigation through tmux")
+    check(tmux_run({ "show-options", "-gqv", "@intercepted" }) == "", "next bypasses the tmux C-n binding")
     -- Switch the attached client's active window to a plain sink while Codex
     -- stays alive in its other window; detection must follow the active pane.
     local shell_log = vim.fn.tempname()

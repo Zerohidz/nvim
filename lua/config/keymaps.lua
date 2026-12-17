@@ -268,11 +268,12 @@ vim.api.nvim_create_autocmd("TermOpen", {
       if not vim.b.codex_search_pid then
         return false
       end
-      if terminal_agent.codex_pid() ~= vim.b.codex_search_pid then
+      local pid, tmux_send = terminal_agent.codex_pid()
+      if pid ~= vim.b.codex_search_pid then
         clear_codex_search()
         return false
       end
-      return true
+      return true, tmux_send
     end
     local function close_codex_search(bytes)
       if not codex_search_active() then
@@ -282,11 +283,17 @@ vim.api.nvim_create_autocmd("TermOpen", {
       clear_codex_search()
       return true
     end
-    for lhs, bytes in pairs({ n = "\r", N = "\x10" }) do
+    for lhs, key in pairs({ n = "C-n", N = "C-p" }) do
       vim.keymap.set("n", lhs, function()
-        if codex_search_active() then
+        local active, tmux_send = codex_search_active()
+        if active then
           vim.b.codex_search_phase = "navigate"
-          vim.api.nvim_chan_send(vim.b.terminal_job_id, bytes)
+          if tmux_send then
+            -- tmux binds Ctrl+n globally. Send past the client key table.
+            vim.fn.system(vim.list_extend(tmux_send, { key }))
+          else
+            vim.api.nvim_chan_send(vim.b.terminal_job_id, key == "C-n" and "\x0e" or "\x10")
+          end
         else
           _fallback(lhs)
         end
@@ -303,8 +310,7 @@ vim.api.nvim_create_autocmd("TermOpen", {
     local terminal_expr_opts = { buffer = args.buf, expr = true, noremap = true }
     vim.keymap.set("t", "<CR>", function()
       if codex_search_active() then
-        -- Search is incremental: accepting switches the host to navigation;
-        -- sending Enter here would skip the first match.
+        -- Switch to Neovim navigation and keep Find editable for i/a.
         vim.b.codex_search_phase = "navigate"
         return vim.api.nvim_replace_termcodes([[<C-\><C-n>]], true, true, true)
       end
